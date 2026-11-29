@@ -6,6 +6,7 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -17,9 +18,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LivingEntity.class)
 public abstract class MixinLivingEntityDimensions {
     // 与 CitizenRenderer 保持完全一致的缩放参数
+    @Unique
     private static final float ADULT_SCALE = 0.9375F;
+    @Unique
     private static final float CHILD_MIN_SCALE = 0.45F;
+    @Unique
     private static final float HITBOX_WIDTH = 0.6F;
+    @Unique
     private static final float HITBOX_HEIGHT = 1.8F;
 
     @Inject(method = "getDimensions", at = @At("HEAD"), cancellable = true)

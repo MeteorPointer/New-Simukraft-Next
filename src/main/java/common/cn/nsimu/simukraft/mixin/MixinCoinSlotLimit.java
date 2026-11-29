@@ -18,7 +18,7 @@ public abstract class MixinCoinSlotLimit {
      * simukraft$raiseCoinSlotCapacity：模组存储处理器和组件内衬容器放行钱币那一档截断。
      */
     @ModifyReturnValue(method = "getCapacity(ILnet/neoforged/neoforge/transfer/item/ItemResource;)I", at = @At("RETURN"))
-    private int simukraft$raiseCoinSlotCapacity(int original, @Local(argsOnly = true) ItemResource resource) {
+    private int simukraft$raiseCoinSlotCapacity(int original, @Local(argsOnly = true, name = "resource") ItemResource resource) {
         return CoinItems.raiseCapacity(original, resource.getMaxStackSize());
     }
 }

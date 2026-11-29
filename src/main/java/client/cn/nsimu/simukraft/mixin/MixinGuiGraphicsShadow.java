@@ -15,8 +15,8 @@ public abstract class MixinGuiGraphicsShadow {
      * simukraft$disableDropShadow: 修改 GUI 字符串绘制的阴影开关。
      */
     @ModifyVariable(method = "text(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)V",
-            at = @At("HEAD"), argsOnly = true, index = 6)
+            at = @At("HEAD"), argsOnly = true, name = "dropShadow")
     private boolean simukraft$disableDropShadow(boolean dropShadow) {
-        return ClientFontSelection.isCustomFont() ? false : dropShadow;
+        return !ClientFontSelection.isCustomFont() && dropShadow;
     }
 }

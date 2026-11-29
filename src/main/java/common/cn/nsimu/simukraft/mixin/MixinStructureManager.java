@@ -11,6 +11,7 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -30,27 +31,28 @@ public abstract class MixinStructureManager {
     @Inject(method = "getStructureWithPieceAt(Lnet/minecraft/core/BlockPos;Ljava/util/function/Predicate;)Lnet/minecraft/world/level/levelgen/structure/StructureStart;",
             at = @At("RETURN"), cancellable = true)
     private void simukraft$placedBuildingByPredicate(BlockPos pos, Predicate<Holder<Structure>> predicate, CallbackInfoReturnable<StructureStart> callback) {
-        replaceWithPlacedBuilding(callback, BuildingStructurePort.findAt(this.level, pos, predicate));
+        simukraft$replaceWithPlacedBuilding(callback, BuildingStructurePort.findAt(this.level, pos, predicate));
     }
 
     @Inject(method = "getStructureWithPieceAt(IIILnet/minecraft/world/level/levelgen/structure/Structure;)Lnet/minecraft/world/level/levelgen/structure/StructureStart;",
             at = @At("RETURN"), cancellable = true)
     private void simukraft$placedBuildingByStructure(int x, int y, int z, Structure structure, CallbackInfoReturnable<StructureStart> callback) {
-        replaceWithPlacedBuilding(callback, BuildingStructurePort.findAt(this.level, new BlockPos(x, y, z), structure));
+        simukraft$replaceWithPlacedBuilding(callback, BuildingStructurePort.findAt(this.level, new BlockPos(x, y, z), structure));
     }
 
     @Inject(method = "getStructureWithPieceAt(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/HolderSet;)Lnet/minecraft/world/level/levelgen/structure/StructureStart;",
             at = @At("RETURN"), cancellable = true)
     private void simukraft$placedBuildingByHolderSet(BlockPos pos, HolderSet<Structure> structures, CallbackInfoReturnable<StructureStart> callback) {
-        replaceWithPlacedBuilding(callback, BuildingStructurePort.findAt(this.level, pos, structures::contains));
+        simukraft$replaceWithPlacedBuilding(callback, BuildingStructurePort.findAt(this.level, pos, structures::contains));
     }
 
     @Inject(method = "getStructureAt", at = @At("RETURN"), cancellable = true)
     private void simukraft$placedBuildingBounds(BlockPos pos, Structure structure, CallbackInfoReturnable<StructureStart> callback) {
-        replaceWithPlacedBuilding(callback, BuildingStructurePort.findAt(this.level, pos, structure));
+        simukraft$replaceWithPlacedBuilding(callback, BuildingStructurePort.findAt(this.level, pos, structure));
     }
 
-    private static void replaceWithPlacedBuilding(CallbackInfoReturnable<StructureStart> callback, StructureStart placed) {
+    @Unique
+    private static void simukraft$replaceWithPlacedBuilding(CallbackInfoReturnable<StructureStart> callback, StructureStart placed) {
         StructureStart current = callback.getReturnValue();
         if (current != null && current.isValid()) {
             return;

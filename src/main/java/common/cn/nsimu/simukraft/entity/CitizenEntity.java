@@ -465,7 +465,7 @@ public class CitizenEntity extends PathfinderMob {
     }
 
     /**
-     * isStayInPlace：返回“待在原地”最高优先级开关状态。
+     * isStayInPlace：返回"待在原地"最高优先级开关状态。
      */
     public boolean isStayInPlace() {
         return stayInPlace;
@@ -555,36 +555,42 @@ public class CitizenEntity extends PathfinderMob {
         return this.entityData.get(DATA_CITIZEN_NAME);
     }
 
+    private void checkAndUpdateCitizenName() {
+        String trimmedName = getCitizenName().trim();
+        boolean needChangeEN = trimmedName.startsWith(LEGACY_ENGLISH_CITIZEN_PREFIX.trim());
+        boolean needChangeZH = trimmedName.startsWith(LEGACY_CHINESE_CITIZEN_PREFIX.trim());
+        boolean needChange = needChangeEN || needChangeZH;
+        int nameLength = trimmedName.length();
+        int length = needChangeEN ? LEGACY_ENGLISH_CITIZEN_PREFIX.length() : needChangeZH ? LEGACY_CHINESE_CITIZEN_PREFIX.length() : 0;
+        if (nameLength < length) return; // 未知错误，静默处理
+        if (needChange) setCitizenName(trimmedName.substring(length).trim(), true);
+    }
+
     public void setCitizenName(String citizenName) {
+        setCitizenName(citizenName, false);
+    }
+
+    private void setCitizenName(String citizenName, boolean alreadyInCheck) {
         String safeName = citizenName != null ? citizenName : "";
         this.entityData.set(DATA_CITIZEN_NAME, safeName);
         this.setCustomName(citizenDisplayName(safeName));
         this.setCustomNameVisible(true);
+        if (!alreadyInCheck) checkAndUpdateCitizenName();
     }
 
-    // citizenDisplayName: 旧存档里可能把“Citizen xxx”写进名字，只在显示层翻译前缀，不改原始数据。
+    // citizenDisplayName: 旧存档里可能把"Citizen xxx"写进名字，只在显示层翻译前缀，我们会检查这些并清理这些数据。
     private static Component citizenDisplayName(String citizenName) {
         if (citizenName == null || citizenName.isBlank()) {
             return Component.translatable("entity.simukraft.citizen");
         }
         String trimmedName = citizenName.trim();
+
+        // for none name in old version
         if (LEGACY_ENGLISH_CITIZEN_PREFIX.trim().equals(trimmedName) || LEGACY_CHINESE_CITIZEN_PREFIX.trim().equals(trimmedName)) {
             return Component.translatable("entity.simukraft.citizen");
         }
-        String suffix = legacyCitizenNameSuffix(trimmedName);
-        return suffix.isBlank()
-                ? Component.literal(trimmedName)
-                : Component.translatable("entity.simukraft.citizen.named", suffix);
-    }
 
-    private static String legacyCitizenNameSuffix(String name) {
-        if (name.startsWith(LEGACY_ENGLISH_CITIZEN_PREFIX)) {
-            return name.substring(LEGACY_ENGLISH_CITIZEN_PREFIX.length()).trim();
-        }
-        if (name.startsWith(LEGACY_CHINESE_CITIZEN_PREFIX)) {
-            return name.substring(LEGACY_CHINESE_CITIZEN_PREFIX.length()).trim();
-        }
-        return "";
+        return Component.literal(trimmedName);
     }
 
     public String getJob() {

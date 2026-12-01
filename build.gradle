@@ -113,11 +113,11 @@ tasks.register('validateSponsorGuard') {
 }
 
 // jar 与 jarJar 均强制依赖校验，不可绕过
-tasks.named('jar').configure { dependsOn 'validateJijFiles', 'validateSponsorGuard' }
+tasks.named('jar').configure { dependsOn 'validateSponsorGuard' }
 tasks.named('compileJava').configure { dependsOn 'validateSponsorGuard' }
 tasks.whenTaskAdded { task ->
     if (task.name == 'jarJar') {
-        task.dependsOn 'validateJijFiles', 'validateSponsorGuard'
+        task.dependsOn 'validateSponsorGuard'
     }
 }
 

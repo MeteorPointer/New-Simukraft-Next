@@ -99,26 +99,8 @@ base {
     archivesName = buildArchiveName
 }
 
-def ntJar = file('E:/Project/NT/build/libs/nt-1.0.1.jar')
 def sponsorGuardJar = file('../NSUK-injection-prevention-detection/build/libs/nsuk-injection-prevention-detection-1.0.0.jar')
 def sponsorEditionBuild = rootProject.hasProperty('sponsorEdition')
-
-// 非正式版构建前校验 NT JiJ 文件存在性，缺失则立即终止构建
-// 正式版（-Prelease）跳过此校验，JiJ 不打入产物
-tasks.register('validateJijFiles') {
-    description = '校验 JiJ 依赖文件存在性（仅非正式版）'
-    def isRelease = rootProject.hasProperty('release') // 配置时捕获，避免配置缓存冲突
-    onlyIf { !isRelease }
-    doFirst {
-        if (!ntJar.exists()) {
-           /* throw new GradleException(
-                "\n❌ JiJ 依赖缺失，非正式版构建终止！\n" +
-                "   文件: ${ntJar.absolutePath}\n" +
-                "   请先构建 NT 保护层项目（执行其 build 任务）后重试。"
-            )*/
-        }
-    }
-}
 
 tasks.register('validateSponsorGuard') {
     description = '校验赞助版私有防注入 JiJ 是否已构建'
@@ -253,12 +235,6 @@ def jij(notation) {
 }
 
 dependencies {
-    // NT 保护层：内测版通过 JiJ 嵌入，正式版构建时用 -Prelease 剔除
-    if (!rootProject.hasProperty('release')) {
-        implementation files(ntJar)
-        jarJar files(ntJar)
-    }
-
 
     if (sponsorEditionBuild) {
         implementation files(sponsorGuardJar)

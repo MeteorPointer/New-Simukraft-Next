@@ -20,7 +20,6 @@ import common.cn.nsimu.simukraft.farmland.FarmlandBoxManager;
 import common.cn.nsimu.simukraft.farmland.FarmlandFarmingService;
 import common.cn.nsimu.simukraft.globalmarket.GlobalMarketService;
 import common.cn.nsimu.simukraft.globalmarket.GlobalMarketWarehouseService;
-import common.cn.nsimu.simukraft.guard.NtIntegrityGuard;
 import common.cn.nsimu.simukraft.industrial.IndustrialBoxManager;
 import common.cn.nsimu.simukraft.industrial.IndustrialDefinitionLoader;
 import common.cn.nsimu.simukraft.industrial.IndustrialWorkService;
@@ -95,7 +94,6 @@ public final class SimuKraft {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public SimuKraft(IEventBus modEventBus, ModContainer modContainer) {
-        NtIntegrityGuard.verify(); // 内测版启动前校验 NT 保护层完整性，防止用户删除 JiJ 绕过
         common.cn.nsimu.simukraft.block.CautionTapeZones.registerPathCost();
         ModFluidTypes.register(modEventBus);
         ModFluids.register(modEventBus);

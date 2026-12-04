@@ -342,7 +342,7 @@ tasks.register('verifySponsorFeatureGates') {
     doLast {
         def missing = []
         sources.files.each { file ->
-            def text = file.getText('UTF-8')
+            String text = file.getText('UTF-8')
             def matcher = text =~ /@SponsorFeature\b/
             while (matcher.find()) {
                 int marker = matcher.start()
@@ -356,7 +356,7 @@ tasks.register('verifySponsorFeatureGates') {
                 int depth = 0
                 int bodyEnd = -1
                 for (int index = bodyStart; index < text.length(); index++) {
-                    char character = text.charAt(index)
+                    String character = text[index]
                     if (character == '{') depth++
                     if (character == '}' && --depth == 0) {
                         bodyEnd = index

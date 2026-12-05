@@ -8,6 +8,7 @@ import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import net.minecraft.resources.Identifier;
 import net.neoforged.fml.loading.FMLEnvironment;
+import org.jspecify.annotations.NonNull;
 
 /**
  * JEI 服务入口。类必须留在 common，专用服务端会滤掉 client 包。
@@ -21,7 +22,7 @@ public class SimukraftJeiPlugin implements IModPlugin {
      * getPluginUid: JEI 用来区分插件的唯一标识。
      */
     @Override
-    public Identifier getPluginUid() {
+    public @NonNull Identifier getPluginUid() {
         return Identifier.fromNamespaceAndPath(SimuKraft.MOD_ID, "jei");
     }
 
@@ -29,7 +30,7 @@ public class SimukraftJeiPlugin implements IModPlugin {
      * registerCategories: 仅在物理客户端转发给真实 JEI 插件。
      */
     @Override
-    public void registerCategories(IRecipeCategoryRegistration registration) {
+    public void registerCategories(@NonNull IRecipeCategoryRegistration registration) {
         if (clientPlugin != null) {
             clientPlugin.registerCategories(registration);
         }
@@ -39,7 +40,7 @@ public class SimukraftJeiPlugin implements IModPlugin {
      * registerRecipes: 仅在物理客户端转发给真实 JEI 插件。
      */
     @Override
-    public void registerRecipes(IRecipeRegistration registration) {
+    public void registerRecipes(@NonNull IRecipeRegistration registration) {
         if (clientPlugin != null) {
             clientPlugin.registerRecipes(registration);
         }
@@ -49,7 +50,7 @@ public class SimukraftJeiPlugin implements IModPlugin {
      * registerRecipeCatalysts: 仅在物理客户端转发给真实 JEI 插件。
      */
     @Override
-    public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
+    public void registerRecipeCatalysts(@NonNull IRecipeCatalystRegistration registration) {
         if (clientPlugin != null) {
             clientPlugin.registerRecipeCatalysts(registration);
         }

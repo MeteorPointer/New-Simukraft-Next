@@ -10,6 +10,8 @@ import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
+import java.util.function.BooleanSupplier;
+
 /**
  * 表示一个 512x512 方块的地图 region。
  * 同时管理 CPU 侧数据和 GPU 纹理资源。
@@ -151,7 +153,7 @@ public class SimuMapRegion {
      * 没拿到名额就继续用旧纹理，下一帧再传。
      */
     @Nullable
-    public Identifier getTextureLocation(boolean allowUpload) {
+    public Identifier getTextureLocation(BooleanSupplier allowUpload) {
         if (renderedImage == null) {
             return null;
         }
@@ -159,7 +161,8 @@ public class SimuMapRegion {
         if (!firstCreation && !textureNeedsUpload) {
             return textureLocation;
         }
-        if (!firstCreation && !allowUpload) {
+        // 已有且未变化的纹理不占上传名额，否则后面的脏区域可能永远拿不到名额。
+        if (!allowUpload.getAsBoolean()) {
             return textureLocation;
         }
         if (RenderSystem.isOnRenderThread()) {

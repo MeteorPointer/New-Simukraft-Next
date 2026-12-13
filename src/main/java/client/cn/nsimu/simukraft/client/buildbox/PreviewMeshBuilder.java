@@ -16,7 +16,7 @@ public final class PreviewMeshBuilder {
     }
 
     /**
-     * build：26.3 把方块提交交给几何收集器，occluders 只在调用方做邻面剔除。
+     * build：保留完整方块数据，并缓存邻接关系供预览几何剔除内部面。
      */
     public static PreviewMesh build(List<PreviewBlockData> allBlocks, Map<Long, BlockState> occluders) {
         if (allBlocks == null || allBlocks.isEmpty()) {
@@ -33,7 +33,9 @@ public final class PreviewMeshBuilder {
         if (blocks.isEmpty()) {
             return PreviewMesh.EMPTY;
         }
-        return new PreviewMesh(findMeshOrigin(blocks), blocks);
+        PreviewMesh mesh = new PreviewMesh(findMeshOrigin(blocks), blocks);
+        mesh.setGeometry(new PreviewGeometry(blocks, occluders));
+        return mesh;
     }
 
     private static BlockPos findMeshOrigin(List<PreviewBlockData> allBlocks) {

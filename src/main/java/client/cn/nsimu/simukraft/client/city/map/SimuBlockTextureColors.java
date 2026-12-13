@@ -25,6 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class SimuBlockTextureColors {
     private static final ConcurrentHashMap<BlockState, SampledTexture> CACHE = new ConcurrentHashMap<>();
+    private static final SampledTexture NO_TEXTURE = new SampledTexture(0, -1);
     private static final int MIN_OPAQUE_ALPHA = 16;
     private static final int MAX_SAMPLE_AXIS = 16;
 
@@ -41,12 +42,15 @@ public final class SimuBlockTextureColors {
         }
         SampledTexture cached = CACHE.get(state);
         if (cached != null) {
-            return cached;
+            return cached == NO_TEXTURE ? null : cached;
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft == null || minecraft.getModelManager() == null) {
+            return null;
         }
         SampledTexture sampled = sampleUncached(state);
-        if (sampled != null) {
-            CACHE.put(state, sampled);
-        }
+        // 无模型和透明贴图也缓存失败结果，避免同一方块的每列都重新收集模型。
+        CACHE.put(state, sampled == null ? NO_TEXTURE : sampled);
         return sampled;
     }
 

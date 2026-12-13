@@ -12,7 +12,7 @@ import org.slf4j.Logger;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -35,7 +35,10 @@ public class SimuMapManager {
     private static final long STALE_REGION_MAX_AGE_MS = 60_000L;
     private static final int ACTIVE_REFRESH_INTERVAL_TICKS = 200;
     // 区块加载改为限流补采：避免进入世界时成批区块在主线程同步全量采样导致严重卡顿。
-    private static final int CHUNK_LOAD_SCAN_BUDGET_PER_TICK = 4;
+    private static final int SCAN_COLUMNS_PER_SLICE = 16;
+    private static final int MAX_SCAN_ATTEMPTS_PER_TICK = 64;
+    private static final long ACTIVE_SCAN_BUDGET_NANOS = 1_000_000L;
+    private static final long PASSIVE_SCAN_BUDGET_NANOS = 350_000L;
     private static final int MAX_PENDING_CHUNK_SCANS = 4096;
     /**
      * 每拍最多提交几个脏 region 给后台烘图，旧实现一次性把全部脏 region 灌进无界队列。
@@ -74,11 +77,15 @@ public class SimuMapManager {
     private final Set<Long> renderingKeys = ConcurrentHashMap.newKeySet();
     private final Map<Long, Long> scannedAtTick = new ConcurrentHashMap<>();
     // 待补采区块队列（打包坐标），仅由每拍限流消费，用并发容器兜住区块加载与 tick 的时序。
-    private final Queue<Long> pendingChunkScans = new ConcurrentLinkedQueue<>();
+    private final Queue<Long> pendingChunkScans = new ArrayBlockingQueue<>(MAX_PENDING_CHUNK_SCANS);
     private final Set<Long> pendingChunkKeys = ConcurrentHashMap.newKeySet();
     // 磁盘缓存里已有的 region 键，只列目录不读数据；旧实现进世界时把全部 region 一次性读进内存。
     private volatile Set<Long> availableRegionKeys = Set.of();
     private final Set<Long> loadingRegionKeys = ConcurrentHashMap.newKeySet();
+    // 部分填充的磁盘区域也只合并一次，避免每拍重复读取和合并 26 万格。
+    private final Set<Long> resolvedRegionKeys = new HashSet<>();
+    private Long scanningChunk;
+    private int scanningColumn;
     private volatile long regionListTick = Long.MIN_VALUE;
 
     private int scanRadius = DEFAULT_SCAN_RADIUS;
@@ -230,6 +237,7 @@ public class SimuMapManager {
         scannedAtTick.clear();
         pendingChunkScans.clear();
         pendingChunkKeys.clear();
+        scanningChunk = null;
         clearRegionScopeCache();
         renderExecutor.shutdownNow();
 
@@ -271,7 +279,7 @@ public class SimuMapManager {
         if (shouldScanThisTick(active)) {
             incrementalScan(active ? ACTIVE_SCAN_BUDGET : PASSIVE_SCAN_BUDGET);
         }
-        drainPendingChunkScans(level);
+        drainPendingChunkScans(level, active);
         if (active && tickCount % DIRTY_RENDER_INTERVAL_TICKS == 0) {
             renderDirtyRegions();
         }
@@ -284,7 +292,7 @@ public class SimuMapManager {
     }
 
     /**
-     * forceScanArea：只在主线程补中心几块，其余交给每拍 8 块的增量扫描。
+     * forceScanArea：优先排入中心区块，实际采样统一走每拍时间预算。
      */
     public void forceScanArea(int centerChunkX, int centerChunkZ, int radius) {
         Minecraft minecraft = Minecraft.getInstance();
@@ -296,12 +304,14 @@ public class SimuMapManager {
         int clampedRadius = Math.max(0, Math.min(radius, getEffectiveScanRadius()));
         resetScanCursor(clampedRadius);
         int scanned = 0;
-        for (int ring = 0; ring <= clampedRadius && scanned < ACTIVE_SCAN_BUDGET; ring++) {
-            for (int dz = -ring; dz <= ring && scanned < ACTIVE_SCAN_BUDGET; dz++) {
-                for (int dx = -ring; dx <= ring && scanned < ACTIVE_SCAN_BUDGET; dx++) {
+        int attempts = 0;
+        for (int ring = 0; ring <= clampedRadius && scanned < ACTIVE_SCAN_BUDGET && attempts < MAX_SCAN_ATTEMPTS_PER_TICK; ring++) {
+            for (int dz = -ring; dz <= ring && scanned < ACTIVE_SCAN_BUDGET && attempts < MAX_SCAN_ATTEMPTS_PER_TICK; dz++) {
+                for (int dx = -ring; dx <= ring && scanned < ACTIVE_SCAN_BUDGET && attempts < MAX_SCAN_ATTEMPTS_PER_TICK; dx++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) {
                         continue;
                     }
+                    attempts++;
                     if (scanLoadedChunk(level, centerChunkX + dx, centerChunkZ + dz, false)) {
                         scanned++;
                     }
@@ -354,23 +364,55 @@ public class SimuMapManager {
             return;
         }
         long packed = ChunkPos.pack(chunkX, chunkZ);
-        if (pendingChunkKeys.add(packed)) {
-            pendingChunkScans.add(packed);
+        if (pendingChunkKeys.add(packed) && !pendingChunkScans.offer(packed)) {
+            pendingChunkKeys.remove(packed);
         }
     }
 
-    // drainPendingChunkScans: 每拍最多补采固定数量区块，把区块加载的采样开销摊平到多拍执行。
-    private void drainPendingChunkScans(Level level) {
-        if (level == null) {
-            return;
+    // 加载事件和主动扫描共享预算；刚进世界时给原版区块构建留出更多时间。
+    private void drainPendingChunkScans(Level level, boolean active) {
+        long budget = active ? ACTIVE_SCAN_BUDGET_NANOS : PASSIVE_SCAN_BUDGET_NANOS;
+        int columnLimit = active ? 512 : 64;
+        if (tickCount < 60) {
+            budget = Math.min(budget, 200_000L);
+            columnLimit = SCAN_COLUMNS_PER_SLICE;
         }
-        for (int drained = 0; drained < CHUNK_LOAD_SCAN_BUDGET_PER_TICK; drained++) {
-            Long packed = pendingChunkScans.poll();
-            if (packed == null) {
-                return;
+        long deadline = System.nanoTime() + budget;
+        int attempts = 0;
+        for (int columns = 0; columns < columnLimit && System.nanoTime() < deadline
+                && attempts++ < MAX_SCAN_ATTEMPTS_PER_TICK;) {
+            if (scanningChunk == null) {
+                scanningChunk = pendingChunkScans.poll();
+                scanningColumn = 0;
+                if (scanningChunk == null) {
+                    return;
+                }
             }
-            pendingChunkKeys.remove(packed);
-            scanLoadedChunk(level, ChunkPos.getX(packed), ChunkPos.getZ(packed), true);
+            long key = scanningChunk;
+            int chunkX = ChunkPos.getX(key);
+            int chunkZ = ChunkPos.getZ(key);
+            ChunkAccess chunk = SimuChunkScanner.getLoadedChunk(level, chunkX, chunkZ);
+            if (!pendingChunkKeys.contains(key) || chunk == null) {
+                pendingChunkKeys.remove(key);
+                scanningChunk = null;
+                continue;
+            }
+            SimuMapRegion region = getOrCreateRegion(chunkX >> 5, chunkZ >> 5);
+            try {
+                SimuChunkScanner.scanColumns(level, chunk, chunkX, chunkZ, region,
+                        scanningColumn, SCAN_COLUMNS_PER_SLICE);
+                scanningColumn += SCAN_COLUMNS_PER_SLICE;
+                columns += SCAN_COLUMNS_PER_SLICE;
+                if (scanningColumn >= 256) {
+                    scannedAtTick.put(key, tickCount);
+                    pendingChunkKeys.remove(key);
+                    scanningChunk = null;
+                }
+            } catch (RuntimeException exception) {
+                pendingChunkKeys.remove(key);
+                scanningChunk = null;
+                LOGGER.debug("Simukraft: Chunk scan failed for ({}, {}): {}", chunkX, chunkZ, exception.getMessage());
+            }
         }
     }
 
@@ -383,6 +425,9 @@ public class SimuMapManager {
         }
         scannedAtTick.remove(chunkPos.pack());
         pendingChunkKeys.remove(chunkPos.pack());
+        if (Objects.equals(scanningChunk, chunkPos.pack())) {
+            scanningChunk = null;
+        }
     }
 
     private void updateScope(String worldId, ResourceKey<Level> dimension) {
@@ -404,6 +449,7 @@ public class SimuMapManager {
                 scannedAtTick.clear();
                 pendingChunkScans.clear();
                 pendingChunkKeys.clear();
+                scanningChunk = null;
                 clearRegionScopeCache();
                 resetScanCursor();
             }
@@ -450,17 +496,13 @@ public class SimuMapManager {
         int scanned = 0;
         int attempts = 0;
         int side = scanRadiusNow * 2 + 1;
-        int maxAttempts = side * side;
+        int maxAttempts = Math.min(side * side, MAX_SCAN_ATTEMPTS_PER_TICK);
         while (scanned < maxChunks && attempts < maxAttempts) {
             int chunkX = playerChunkX + scanCursorDX;
             int chunkZ = playerChunkZ + scanCursorDZ;
 
             advanceScanCursor(scanRadiusNow);
             attempts++;
-
-            if (!SimuChunkScanner.isChunkLoaded(level, chunkX, chunkZ)) {
-                continue;
-            }
 
             if (scanLoadedChunk(level, chunkX, chunkZ, false)) {
                 scanned++;
@@ -469,29 +511,13 @@ public class SimuMapManager {
     }
 
     private boolean scanLoadedChunk(Level level, int chunkX, int chunkZ, boolean force) {
-        ChunkAccess chunk = SimuChunkScanner.getLoadedChunk(level, chunkX, chunkZ);
-        if (chunk == null) {
+        long key = ChunkPos.pack(chunkX, chunkZ);
+        if ((!force && !shouldScanChunk(key)) || pendingChunkKeys.contains(key)
+                || !SimuChunkScanner.isChunkLoaded(level, chunkX, chunkZ)) {
             return false;
         }
-        return scanLoadedChunk(level, chunk, chunkX, chunkZ, force);
-    }
-
-    private boolean scanLoadedChunk(Level level, ChunkAccess chunk, int chunkX, int chunkZ, boolean force) {
-        long chunkLong = ChunkPos.pack(chunkX, chunkZ);
-        if (!force && !shouldScanChunk(chunkLong)) {
-            return false;
-        }
-        SimuMapRegion region = getOrCreateRegion(chunkX >> 5, chunkZ >> 5);
-        try {
-            boolean scanned = SimuChunkScanner.scanChunk(level, chunk, chunkX, chunkZ, region);
-            if (scanned) {
-                scannedAtTick.put(chunkLong, tickCount);
-            }
-            return scanned;
-        } catch (Exception e) {
-            LOGGER.debug("Simukraft: Chunk scan failed for ({}, {}): {}", chunkX, chunkZ, e.getMessage());
-            return false;
-        }
+        queueChunkScan(chunkX, chunkZ);
+        return pendingChunkKeys.contains(key);
     }
 
     /**
@@ -618,6 +644,7 @@ public class SimuMapManager {
             region.releaseTexture();
             region.discardData();
             iterator.remove();
+            resolvedRegionKeys.remove(entry.getKey());
             scannedAtTick.keySet().removeIf(chunkKey ->
                     ChunkPos.getX(chunkKey) >> 5 == region.regionX && ChunkPos.getZ(chunkKey) >> 5 == region.regionZ);
             excess--;
@@ -709,7 +736,7 @@ public class SimuMapManager {
         for (int regionZ = minRegionZ; regionZ <= maxRegionZ; regionZ++) {
             for (int regionX = minRegionX; regionX <= maxRegionX; regionX++) {
                 long key = regionKey(regionX, regionZ);
-                if (!available.contains(key)) {
+                if (!available.contains(key) || resolvedRegionKeys.contains(key)) {
                     continue;
                 }
                 SimuMapRegion resident = regions.get(key);
@@ -732,17 +759,23 @@ public class SimuMapManager {
     }
 
     private void loadRegionFromFile(String worldId, ResourceKey<Level> dimension, int regionX, int regionZ) {
-        long key = regionKey(regionX, regionZ);
         int scopeGeneration = loadGeneration;
         SimuMapStorage.loadRegionAsync(worldId, dimension, regionX, regionZ, loaded -> {
-            Minecraft.getInstance().execute(() -> {
-                loadingRegionKeys.remove(key);
-                if (!initialized || scopeGeneration != loadGeneration || loaded == null) {
-                    return;
-                }
-                applyLoadedRegion(regionX, regionZ, loaded);
-            });
+            Minecraft.getInstance().execute(() -> acceptLoadedRegion(scopeGeneration, regionX, regionZ, loaded));
         });
+    }
+
+    // 先检查作用域，再更新在途状态，防止旧维度的回调移除新维度同坐标的请求。
+    void acceptLoadedRegion(int scopeGeneration, int regionX, int regionZ, @Nullable SimuMapRegionData loaded) {
+        if (!initialized || scopeGeneration != loadGeneration) {
+            return;
+        }
+        long key = regionKey(regionX, regionZ);
+        loadingRegionKeys.remove(key);
+        resolvedRegionKeys.add(key);
+        if (loaded != null) {
+            applyLoadedRegion(regionX, regionZ, loaded);
+        }
     }
 
     /**
@@ -775,6 +808,7 @@ public class SimuMapManager {
     private void clearRegionScopeCache() {
         availableRegionKeys = Set.of();
         loadingRegionKeys.clear();
+        resolvedRegionKeys.clear();
         regionListTick = Long.MIN_VALUE;
         loadGeneration++;
     }

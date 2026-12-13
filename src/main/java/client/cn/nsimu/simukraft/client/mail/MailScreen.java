@@ -411,7 +411,7 @@ public final class MailScreen extends Screen implements ImeTextInputHost {
                 continue;
             }
             region.touch();
-            Identifier texture = region.getTextureLocation(mapManager.tryAcquireTextureUploadSlot());
+            Identifier texture = region.getTextureLocation(mapManager::tryAcquireTextureUploadSlot);
             if (texture == null) continue;
             drawMapRegion(graphics, texture, regionX, regionY, size);
         }

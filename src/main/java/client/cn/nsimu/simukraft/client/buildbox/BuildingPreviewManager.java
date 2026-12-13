@@ -58,6 +58,9 @@ public final class BuildingPreviewManager {
         if (!active) {
             return false;
         }
+        if (dx == 0 && dy == 0 && dz == 0) {
+            return true;
+        }
         previewOrigin = previewOrigin.offset(dx, dy, dz);
         offsetBlocks(dx, dy, dz);
         return true;

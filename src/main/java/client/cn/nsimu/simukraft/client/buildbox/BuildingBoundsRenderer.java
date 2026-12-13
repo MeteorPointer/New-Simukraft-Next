@@ -443,21 +443,10 @@ public final class BuildingBoundsRenderer {
      * renderPreviewFrame: 画出当前建筑预览的外框，方便对准占地。
      */
     private static void renderPreviewFrame(PoseStack poseStack, Vec3 cameraPos) {
-        AABB frame = previewBounds(BuildingPreviewManager.getCachedMesh().blocks());
+        AABB frame = BuildingPreviewManager.getCachedMesh().bounds();
         if (frame != null) {
             renderWireBox(poseStack, cameraPos, frame.inflate(0.01D), COLOR_PREVIEW_FRAME, true);
         }
-    }
-
-    private static AABB previewBounds(List<PreviewBlockData> blocks) {
-        if (blocks.isEmpty()) {
-            return null;
-        }
-        AABB bounds = new AABB(blocks.getFirst().pos());
-        for (int index = 1; index < blocks.size(); index++) {
-            bounds = bounds.minmax(new AABB(blocks.get(index).pos()));
-        }
-        return bounds;
     }
 
     private static boolean previewTouchesOrIntersects(AABB previewBounds, AABB buildingBounds) {
@@ -525,8 +514,10 @@ public final class BuildingBoundsRenderer {
         }
 
         List<PreviewBlockData> blocks = BuildingPreviewManager.getPreviewBlocks();
-        AABB previewBounds = previewBounds(blocks);
-        List<PlacedBuildingRecord> buildings = previewPlacedBuildings(minecraft);
+        AABB previewBounds = BuildingPreviewManager.getCachedMesh().bounds();
+        List<PlacedBuildingRecord> buildings = previewPlacedBuildings(minecraft).stream()
+                .filter(building -> previewBounds != null && previewTouchesOrIntersects(previewBounds, buildingBounds(building)))
+                .toList();
         List<PreviewIntrusion> intrusions = new java.util.ArrayList<>();
         for (PreviewBlockData block : blocks) {
             BlockState worldState = minecraft.level.getBlockState(block.pos());

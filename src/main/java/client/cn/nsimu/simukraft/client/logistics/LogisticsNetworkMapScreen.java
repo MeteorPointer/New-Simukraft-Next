@@ -303,7 +303,7 @@ final class LogisticsNetworkMapScreen extends Screen {
                 continue;
             }
             region.touch();
-            Identifier textureLocation = region.getTextureLocation(mapManager.tryAcquireTextureUploadSlot());
+            Identifier textureLocation = region.getTextureLocation(mapManager::tryAcquireTextureUploadSlot);
             if (textureLocation == null) {
                 continue;
             }

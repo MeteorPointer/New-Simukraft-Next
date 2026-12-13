@@ -14,6 +14,8 @@
     "MixinGuiGraphicsCoinCount",
     "MixinKeyboardHandler",
     "MixinLdlibTextField",
+    "MixinLdlibWorldSceneRenderer",
+    "MixinLdlibSceneCompileThread",
     "MixinLevelRenderer",
     "MixinMinecraftGlassBackdrop",
     "MixinMouseHandler",

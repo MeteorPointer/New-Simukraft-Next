@@ -1,116 +1,59 @@
 package client.cn.nsimu.simukraft.client.buildbox;
 
 import client.cn.nsimu.simukraft.client.freecamera.FreeCameraManager;
-import com.mojang.blaze3d.vertex.PoseStack;
 import common.cn.nsimu.simukraft.SimuKraft;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.minecraft.client.renderer.block.MovingBlockRenderState;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 
+/** 建筑预览按区段提交缓存几何，共享放置预览与 RTS 施工预览的烘焙预算。 */
 @EventBusSubscriber(modid = SimuKraft.MOD_ID, value = Dist.CLIENT)
 public final class BuildingPreviewRenderer {
-    private static boolean loggedOnce;
+    private static final long BAKE_BUDGET_NANOS = 1_500_000L;
+    private static int lastEvent;
+    private static long bakeDeadline;
 
-    private BuildingPreviewRenderer() {
-    }
+    private BuildingPreviewRenderer() { }
 
+    /** 提交当前正在放置的建筑预览。 */
     @SubscribeEvent
     public static void onSubmitGeometry(SubmitCustomGeometryEvent event) {
-        if (!BuildingPreviewManager.isPreviewActive()) {
-            return;
+        if (BuildingPreviewManager.isPreviewActive()) {
+            submitMesh(BuildingPreviewManager.getCachedMesh(), event);
         }
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.level == null) {
-            return;
-        }
-        PreviewMesh mesh = BuildingPreviewManager.getCachedMesh();
-        if (mesh == null || mesh.isEmpty()) {
-            if (!loggedOnce) {
-                SimuKraft.LOGGER.warn("SimuKraft: Preview mesh is empty during render");
-                loggedOnce = true;
-            }
-            return;
-        }
-        loggedOnce = false;
-        submitMesh(mesh, event);
     }
 
-    /**
-     * submitMesh: 把预览方块提交进 26.3 的几何收集器。
-     */
+    /** 提交视锥内的缓存面，整栋建筑离开视野时不烘焙也不提交。 */
     public static void submitMesh(PreviewMesh mesh, SubmitCustomGeometryEvent event) {
-        if (mesh == null || mesh.isEmpty()) {
-            return;
-        }
         Minecraft minecraft = Minecraft.getInstance();
-        if (!(minecraft.level instanceof ClientLevel level)) {
+        if (mesh == null || mesh.isEmpty() || !(minecraft.level instanceof ClientLevel level)) {
             return;
         }
-        Vec3 camera = event.getLevelRenderState().cameraRenderState.pos;
-        Vec3 rtsFocus = FreeCameraManager.isRtsActive() ? FreeCameraManager.rtsFocus() : null;
-        double cullRadiusSqr = cullRadiusSqr(rtsFocus);
-        PoseStack poseStack = event.getPoseStack();
-        SubmitNodeCollector collector = event.getSubmitNodeCollector();
-        Holder<Biome> biome = level.getBiome(mesh.origin());
-        BlockAndTintGetter tintGetter = level instanceof BlockAndTintGetter getter ? getter : null;
-        for (PreviewBlockData block : mesh.blocks()) {
-            submitBlock(poseStack, collector, tintGetter, camera, biome, block, rtsFocus, cullRadiusSqr);
+        var cameraState = event.getLevelRenderState().cameraRenderState;
+        AABB bounds = mesh.bounds();
+        if (bounds == null || !cameraState.cullFrustum.isVisible(bounds.inflate(1))) {
+            return;
         }
-    }
-
-    private static double cullRadiusSqr(Vec3 rtsFocus) {
-        if (rtsFocus != null) {
-            double half = Math.max(24.0D, FreeCameraManager.rtsZoom() * 0.7D);
-            return half * half;
+        PreviewGeometry geometry = mesh.geometry();
+        if (geometry == null) {
+            geometry = new PreviewGeometry(mesh.baseBlocks(), java.util.Map.of());
+            mesh.setGeometry(geometry);
         }
-        return 96.0D * 96.0D;
-    }
-
-    private static void submitBlock(PoseStack poseStack,
-                                    SubmitNodeCollector collector,
-                                    BlockAndTintGetter tintGetter,
-                                    Vec3 camera,
-                                    Holder<Biome> biome,
-                                    PreviewBlockData block,
-                                    Vec3 rtsFocus,
-                                    double cullRadiusSqr) {
-        BlockPos pos = block.pos();
-        if (rtsFocus != null) {
-            double dx = pos.getX() + 0.5D - rtsFocus.x;
-            double dz = pos.getZ() + 0.5D - rtsFocus.z;
-            if (dx * dx + dz * dz > cullRadiusSqr) {
-                return;
-            }
-        } else {
-            double dx = pos.getX() + 0.5D - camera.x;
-            double dy = pos.getY() + 0.5D - camera.y;
-            double dz = pos.getZ() + 0.5D - camera.z;
-            if (dx * dx + dy * dy + dz * dz > cullRadiusSqr) {
-                return;
-            }
+        int eventId = System.identityHashCode(event);
+        if (lastEvent != eventId) {
+            lastEvent = eventId;
+            bakeDeadline = System.nanoTime() + BAKE_BUDGET_NANOS;
         }
-        MovingBlockRenderState renderState = new MovingBlockRenderState();
-        renderState.blockPos = pos;
-        renderState.randomSeedPos = pos;
-        renderState.blockState = block.state();
-        renderState.biome = biome;
-        if (tintGetter != null) {
-            renderState.cardinalLighting = tintGetter.cardinalLighting();
-            renderState.lightEngine = tintGetter.getLightEngine();
-        }
-        poseStack.pushPose();
-        poseStack.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
-        collector.submitMovingBlock(poseStack, renderState, 0);
-        poseStack.popPose();
+        geometry.prepare(minecraft, level, mesh.origin(), bakeDeadline);
+        Vec3 focus = FreeCameraManager.isRtsActive() ? FreeCameraManager.rtsFocus() : cameraState.pos;
+        double radius = FreeCameraManager.isRtsActive()
+                ? Math.max(24, FreeCameraManager.rtsZoom() * 0.7) : 96;
+        geometry.submit(event.getPoseStack(), event.getSubmitNodeCollector(), cameraState.pos,
+                mesh.offset(), cameraState.cullFrustum, focus, radius * radius);
     }
 }

@@ -609,7 +609,6 @@ public final class RtsSelectionManager {
         }
         double mouseX = minecraft.mouseHandler.xpos();
         double mouseY = minecraft.mouseHandler.ypos();
-        Camera.NearPlane nearPlane = camera.getNearPlane(camera.getFov());
         if (FreeCameraManager.isRtsActive()) {
             Vec3 forward = cameraAxis(camera.forwardVector());
             Vec3 right = cameraAxis(camera.leftVector()).scale(-1.0D);
@@ -621,6 +620,7 @@ public final class RtsSelectionManager {
             Vec3 to = from.add(forward.scale(MAX_RAY_DISTANCE));
             return new CursorRay(from, to);
         }
+        Camera.NearPlane nearPlane = camera.getNearPlane(camera.getFov());
         float rayScale = cursorFovScale(minecraft);
         float planeX = (float) (mouseX / screenWidth * 2.0D - 1.0D) * rayScale;
         float planeY = (float) (1.0D - mouseY / screenHeight * 2.0D) * rayScale;
@@ -637,8 +637,10 @@ public final class RtsSelectionManager {
         if (ray == null || minecraft.player == null || !(minecraft.level instanceof ClientLevel)) {
             return null;
         }
-        AABB searchBox = new AABB(ray.from(), ray.to()).inflate(1.0D);
-        EntityHitResult hit = ProjectileUtil.getEntityHitResult(minecraft.player, ray.from(), ray.to(), searchBox,
+        // 地表后的实体必然被方块遮挡，无需查询整条射线覆盖的实体区段。
+        Vec3 end = blockHit != null && blockHit.getType() == HitResult.Type.BLOCK ? blockHit.getLocation() : ray.to();
+        AABB searchBox = new AABB(ray.from(), end).inflate(1.0D);
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(minecraft.player, ray.from(), end, searchBox,
                 entity -> entity instanceof CitizenEntity citizen && citizen.isAlive() && !citizen.isRemoved(),
                 MAX_RAY_DISTANCE * MAX_RAY_DISTANCE);
         if (hit == null || !(hit.getEntity() instanceof CitizenEntity citizen)) {

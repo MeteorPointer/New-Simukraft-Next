@@ -187,16 +187,11 @@ public final class RtsChunkViewService {
     }
 
     /**
-     * refreshTracking: 焦点从本体区块出发时清除原版短路条件，再执行原版增量同步。
+     * refreshTracking: 保留已有订阅，由原版比较新旧焦点并只发送视野差集。
      */
     private static void refreshTracking(MixinChunkMapAccessor chunkMap, ServerPlayer player) {
         if (chunkMap == null || player == null) {
             return;
-        }
-        ChunkTrackingView currentView = player.getChunkTrackingView();
-        if (currentView instanceof ChunkTrackingView.Positioned positioned
-                && positioned.center().equals(player.chunkPosition())) {
-            player.setChunkTrackingView(ChunkTrackingView.EMPTY);
         }
         chunkMap.simukraft$refreshRtsTracking(player);
     }

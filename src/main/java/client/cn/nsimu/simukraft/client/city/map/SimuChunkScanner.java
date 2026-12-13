@@ -38,36 +38,29 @@ public class SimuChunkScanner {
     public static boolean scanChunk(Level level, ChunkAccess chunk, int chunkX, int chunkZ, SimuMapRegion region) {
         if (level == null || chunk == null) return false;
 
+        scanColumns(level, chunk, chunkX, chunkZ, region, 0, 256);
+        return true;
+    }
+
+    // 主线程以少量地表列为单位推进，不把整个区块的采样塞进同一拍。
+    static void scanColumns(Level level, ChunkAccess chunk, int chunkX, int chunkZ,
+                            SimuMapRegion region, int firstColumn, int columnCount) {
         SimuMapRegionData data = region.getOrCreateData();
         SimuBlockColors colors = SimuBlockColors.getInstance();
-
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-
         int baseX = chunkX * 16;
         int baseZ = chunkZ * 16;
-        int regOriginX = region.regionX * 512;
-        int regOriginZ = region.regionZ * 512;
-        int minBuild = level.getMinY();
-
-        for (int localZ = 0; localZ < 16; localZ++) {
-            for (int localX = 0; localX < 16; localX++) {
-                int worldX = baseX + localX;
-                int worldZ = baseZ + localZ;
-
-                int regionLocalX = worldX - regOriginX;
-                int regionLocalZ = worldZ - regOriginZ;
-
-                if (regionLocalX < 0 || regionLocalX >= 512 || regionLocalZ < 0 || regionLocalZ >= 512) {
-                    continue;
-                }
-
-                int topY = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, localX, localZ);
-                ColumnSample sample = sampleColumn(level, chunk, colors, pos, worldX, worldZ, topY, minBuild);
-                data.setData(regionLocalX, regionLocalZ, sample.height(), sample.color(), sample.water());
-            }
+        int regionX = (chunkX & 31) * 16;
+        int regionZ = (chunkZ & 31) * 16;
+        int end = Math.min(256, firstColumn + columnCount);
+        for (int index = firstColumn; index < end; index++) {
+            int localX = index & 15;
+            int localZ = index >> 4;
+            int topY = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, localX, localZ);
+            ColumnSample sample = sampleColumn(level, chunk, colors, pos, baseX + localX, baseZ + localZ,
+                    topY, level.getMinY());
+            data.setData(regionX + localX, regionZ + localZ, sample.height(), sample.color(), sample.water());
         }
-
-        return true;
     }
 
     /**

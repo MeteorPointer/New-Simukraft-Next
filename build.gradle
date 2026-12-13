@@ -251,6 +251,7 @@ dependencies {
     implementation "maven.modrinth:u6dRKJwZ:Hod891eG" // jei
     jij "com.zaxxer:HikariCP:7.1.0"
     jij "org.xerial:sqlite-jdbc:3.55.0.0"
+    jij "net.java.dev.jna:jna:5.19.1"
 
     // Unit testing: JUnit 5 platform used by the moddev unit test bootstrap.
     testImplementation platform("org.junit:junit-bom:6.1.3")

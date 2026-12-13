@@ -1,7 +1,9 @@
 package client.cn.nsimu.simukraft.client.mail;
 
 import common.cn.nsimu.simukraft.network.mail.*;
+import common.cn.nsimu.simukraft.registry.ModSoundEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.HashMap;
@@ -21,18 +23,15 @@ public final class MailClientState {
     private static volatile List<MailMessageData> messages = List.of();
     private static volatile Map<String, MailContactData> contacts = Map.of();
     private static volatile int version;
+    /** 去找本次连接是否已经收到过一份快照，用于区分登录同步和新邮件的 */
+    private static volatile boolean hasSnapshot;
 
     private MailClientState() {
     }
-
-    /**
-     * 接收服务端快照；未读数增加时重新触发晃动。
-     *
-     * <p>教程是否待看以服务端为准：服务端从“已看完”变成“待看”（例如执行了重置指令）时清掉本次会话的弹出记录，
-     * 这样重置后不用重进世界也会再次弹出。
-     */
     public static void apply(MailStatePacket packet) {
         int previousUnread = unreadCount;
+        boolean firstSnapshot = !hasSnapshot;
+        hasSnapshot = true;
         boolean wasPending = tutorialPending;
         unreadCount = packet.unreadCount();
         tutorialPending = packet.tutorialPending();
@@ -43,9 +42,17 @@ public final class MailClientState {
         for (MailContactData contact : packet.contacts()) byKey.put(contact.key(), contact);
         contacts = Map.copyOf(byKey);
         version++;
-        if (unreadCount > previousUnread) shakeStartedAt = System.currentTimeMillis();
+        if (unreadCount > previousUnread) {
+            shakeStartedAt = System.currentTimeMillis();
+            // 这里别删不然重新进还会把所有未读邮件都当新邮件来播音效，吵死你cnm我差点耳朵让干爆了
+            if (!firstSnapshot) playReceiveSound();
+        }
         if (unreadCount == 0) shakeStartedAt = -1L;
         if (tutorialPending && !messages.isEmpty() && !tutorialShownThisSession) tutorialRequested = true;
+    }
+    private static void playReceiveSound() {
+        Minecraft.getInstance().getSoundManager().play(
+                SimpleSoundInstance.forUI(ModSoundEvents.MAIL_RECEIVE.get(), 1.0F, 0.7F));
     }
 
     /**
@@ -159,6 +166,7 @@ public final class MailClientState {
     public static void reset() {
         unreadCount = 0;
         shakeStartedAt = -1L;
+        hasSnapshot = false;
         tutorialPending = false;
         tutorialRequested = false;
         tutorialShownThisSession = false;

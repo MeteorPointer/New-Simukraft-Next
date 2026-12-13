@@ -1,6 +1,8 @@
 package client.cn.nsimu.simukraft.mixin;
 
 import client.cn.nsimu.simukraft.client.compat.LdlibTextFieldImeCompat;
+import client.cn.nsimu.simukraft.client.compat.ime.ImeCandidateAnchor;
+import client.cn.nsimu.simukraft.client.compat.ime.ImeInputGuard;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.TextField;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,7 +22,10 @@ public abstract class MixinLdlibTextField {
     @Inject(method = "<init>", at = @At("TAIL"))
     private void simukraft$installImeCompat(CallbackInfo callbackInfo) {
         TextField field = (TextField) (Object) this;
-        field.addEventListener(UIEvents.FOCUS, event -> LdlibTextFieldImeCompat.onFocusGained(simukraft$imeProxy(field)));
+        field.addEventListener(UIEvents.FOCUS, event -> {
+            LdlibTextFieldImeCompat.onFocusGained(simukraft$imeProxy(field));
+            ImeInputGuard.onFieldFocus(field);
+        });
         field.addEventListener(UIEvents.BLUR, event -> LdlibTextFieldImeCompat.onFocusLost(simukraft$imeProxy(field)));
         field.addEventListener(UIEvents.CHAR_TYPED, event -> LdlibTextFieldImeCompat.onFocusProbe(field, simukraft$imeProxy(field), event));
     }
@@ -31,6 +36,7 @@ public abstract class MixinLdlibTextField {
     @Inject(method = "setCursor", at = @At("TAIL"))
     private void simukraft$updateImeCursorAfterSetCursor(int pos, CallbackInfo callbackInfo) {
         LdlibTextFieldImeCompat.onCursorChanged((TextField) (Object) this);
+        ImeCandidateAnchor.followField((TextField) (Object) this);
     }
 
     /**
@@ -39,6 +45,7 @@ public abstract class MixinLdlibTextField {
     @Inject(method = "setSelection", at = @At("TAIL"))
     private void simukraft$updateImeCursorAfterSetSelection(int start, int end, CallbackInfo callbackInfo) {
         LdlibTextFieldImeCompat.onCursorChanged((TextField) (Object) this);
+        ImeCandidateAnchor.followField((TextField) (Object) this);
     }
 
     /**
@@ -47,6 +54,7 @@ public abstract class MixinLdlibTextField {
     @Inject(method = "onRawTextUpdate", at = @At("TAIL"))
     private void simukraft$updateImeCursorAfterTextChanged(CallbackInfo callbackInfo) {
         LdlibTextFieldImeCompat.onCursorChanged((TextField) (Object) this);
+        ImeCandidateAnchor.followField((TextField) (Object) this);
     }
 
     /**

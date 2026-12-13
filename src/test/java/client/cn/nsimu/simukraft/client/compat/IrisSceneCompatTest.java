@@ -28,7 +28,8 @@ class IrisSceneCompatTest {
             assertFalse(skip.get());
             assertFalse(bypass.getBoolean(null));
         } finally {
-            if (oldSkip == null) skip.remove(); else skip.set(oldSkip);
+            if (oldSkip == null) skip.remove();
+            else skip.set(oldSkip);
             bypass.setBoolean(null, oldBypass);
         }
     }
@@ -61,7 +62,8 @@ class IrisSceneCompatTest {
             assertFalse(skip.get());
             assertEquals(oldBypass, bypass.getBoolean(null));
         } finally {
-            if (oldSkip == null) skip.remove(); else skip.set(oldSkip);
+            if (oldSkip == null) skip.remove();
+            else skip.set(oldSkip);
         }
     }
 
@@ -82,7 +84,8 @@ class IrisSceneCompatTest {
             }));
             assertFalse(skip.get());
         } finally {
-            if (oldSkip == null) skip.remove(); else skip.set(oldSkip);
+            if (oldSkip == null) skip.remove();
+            else skip.set(oldSkip);
         }
     }
 

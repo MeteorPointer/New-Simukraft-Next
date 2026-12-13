@@ -74,7 +74,9 @@ public final class PreviewMesh implements AutoCloseable {
         return geometry;
     }
 
-    /** 返回缓存的世界包围盒，避免逐帧遍历整栋建筑。 */
+    /**
+     * 返回缓存的世界包围盒，避免逐帧遍历整栋建筑。
+     */
     public AABB bounds() {
         return initialBounds == null || blocks.isEmpty() ? null : initialBounds.move(offset());
     }

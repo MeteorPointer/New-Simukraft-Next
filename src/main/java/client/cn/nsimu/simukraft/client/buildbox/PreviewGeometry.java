@@ -21,13 +21,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
-/** 缓存预览模型的可见面，按区段提交并在渲染线程分帧烘焙。 */
+/**
+ * 缓存预览模型的可见面，按区段提交并在渲染线程分帧烘焙。
+ */
 final class PreviewGeometry {
     private final List<PreviewBlockData> blocks;
     private final Long2ObjectOpenHashMap<BlockState> states = new Long2ObjectOpenHashMap<>();
@@ -181,6 +179,9 @@ final class PreviewGeometry {
         }
     }
 
-    private record Model(BlockPos pos, List<Quad> quads) { }
-    private record Quad(float x, float y, float z, BakedQuad quad, QuadInstance instance) { }
+    private record Model(BlockPos pos, List<Quad> quads) {
+    }
+
+    private record Quad(float x, float y, float z, BakedQuad quad, QuadInstance instance) {
+    }
 }

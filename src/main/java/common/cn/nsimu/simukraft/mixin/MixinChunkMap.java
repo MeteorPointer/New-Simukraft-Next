@@ -3,8 +3,8 @@ package common.cn.nsimu.simukraft.mixin;
 import common.cn.nsimu.simukraft.network.rts.RtsChunkViewService;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ChunkTrackingView;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,7 +17,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(ChunkMap.class)
 public abstract class MixinChunkMap {
-    /** 相机焦点同时参与原版短路判断，视野不变时跳过区块订阅差集计算。 */
+    /**
+     * 相机焦点同时参与原版短路判断，视野不变时跳过区块订阅差集计算。
+     */
     @Redirect(method = "updateChunkTracking", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/server/level/ServerPlayer;chunkPosition()Lnet/minecraft/world/level/ChunkPos;"))
     private ChunkPos simukraft$trackingOrigin(ServerPlayer player) {

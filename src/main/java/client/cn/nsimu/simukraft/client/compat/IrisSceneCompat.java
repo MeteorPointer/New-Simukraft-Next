@@ -2,13 +2,18 @@ package client.cn.nsimu.simukraft.client.compat;
 
 import java.lang.reflect.Field;
 
-/** LDLib 离屏场景使用原版顶点布局，避免被主世界光影状态扩展。 */
+/**
+ * LDLib 离屏场景使用原版顶点布局，避免被主世界光影状态扩展。
+ */
 public final class IrisSceneCompat {
     private static final Access ACCESS = resolveAccess();
 
-    private IrisSceneCompat() { }
+    private IrisSceneCompat() {
+    }
 
-    /** 在渲染线程隔离离屏场景的光影管线与顶点扩展，异常时也恢复原值。 */
+    /**
+     * 在渲染线程隔离离屏场景的光影管线与顶点扩展，异常时也恢复原值。
+     */
     public static void renderScene(Runnable render) {
         if (ACCESS == null) {
             render.run();
@@ -23,7 +28,9 @@ public final class IrisSceneCompat {
         }
     }
 
-    /** 后台编译只隔离当前线程的顶点扩展，不修改主世界的全局渲染状态。 */
+    /**
+     * 后台编译只隔离当前线程的顶点扩展，不修改主世界的全局渲染状态。
+     */
     public static void compileScene(Runnable compile) {
         if (ACCESS == null) {
             compile.run();

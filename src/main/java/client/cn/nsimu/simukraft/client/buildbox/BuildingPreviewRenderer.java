@@ -11,16 +11,21 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 
-/** 建筑预览按区段提交缓存几何，共享放置预览与 RTS 施工预览的烘焙预算。 */
+/**
+ * 建筑预览按区段提交缓存几何，共享放置预览与 RTS 施工预览的烘焙预算。
+ */
 @EventBusSubscriber(modid = SimuKraft.MOD_ID, value = Dist.CLIENT)
 public final class BuildingPreviewRenderer {
     private static final long BAKE_BUDGET_NANOS = 1_500_000L;
     private static int lastEvent;
     private static long bakeDeadline;
 
-    private BuildingPreviewRenderer() { }
+    private BuildingPreviewRenderer() {
+    }
 
-    /** 提交当前正在放置的建筑预览。 */
+    /**
+     * 提交当前正在放置的建筑预览。
+     */
     @SubscribeEvent
     public static void onSubmitGeometry(SubmitCustomGeometryEvent event) {
         if (BuildingPreviewManager.isPreviewActive()) {
@@ -28,7 +33,9 @@ public final class BuildingPreviewRenderer {
         }
     }
 
-    /** 提交视锥内的缓存面，整栋建筑离开视野时不烘焙也不提交。 */
+    /**
+     * 提交视锥内的缓存面，整栋建筑离开视野时不烘焙也不提交。
+     */
     public static void submitMesh(PreviewMesh mesh, SubmitCustomGeometryEvent event) {
         Minecraft minecraft = Minecraft.getInstance();
         if (mesh == null || mesh.isEmpty() || !(minecraft.level instanceof ClientLevel level)) {

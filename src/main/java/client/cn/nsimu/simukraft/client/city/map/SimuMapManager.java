@@ -11,8 +11,8 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -380,7 +380,7 @@ public class SimuMapManager {
         long deadline = System.nanoTime() + budget;
         int attempts = 0;
         for (int columns = 0; columns < columnLimit && System.nanoTime() < deadline
-                && attempts++ < MAX_SCAN_ATTEMPTS_PER_TICK;) {
+                && attempts++ < MAX_SCAN_ATTEMPTS_PER_TICK; ) {
             if (scanningChunk == null) {
                 scanningChunk = pendingChunkScans.poll();
                 scanningColumn = 0;

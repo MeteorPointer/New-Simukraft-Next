@@ -16,6 +16,7 @@ import net.minecraft.util.FormattedCharSequence;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+
 final class MailContentView {
     private static final Identifier CHAT_BUBBLE = MailScreenLayout.texture("chattxt.png");
     private static final Identifier SYSTEM_ICON = MailScreenLayout.texture("mail_system_icon.png");

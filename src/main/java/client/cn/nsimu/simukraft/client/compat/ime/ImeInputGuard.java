@@ -7,7 +7,6 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ScreenEvent;
@@ -24,7 +23,9 @@ import java.lang.ref.WeakReference;
  */
 @EventBusSubscriber(modid = SimuKraft.MOD_ID, value = Dist.CLIENT)
 public final class ImeInputGuard {
-    /** 中日韩统一表意文字起始码位，用来判断这一拍是不是输入法提交了中文。 */
+    /**
+     * 中日韩统一表意文字起始码位，用来判断这一拍是不是输入法提交了中文。
+     */
     private static final int CJK_START = 0x2E80;
 
     private static WeakReference<TextField> ldlibField = new WeakReference<>(null);
@@ -131,9 +132,9 @@ public final class ImeInputGuard {
      * isCommitKey: 组字时会和输入法抢的按键。
      */
     private static boolean isCommitKey(int keyCode) {
-        return keyCode == GLFW.GLFW_KEY_ENTER
-                || keyCode == GLFW.GLFW_KEY_KP_ENTER
-                || keyCode == GLFW.GLFW_KEY_ESCAPE;
+        return keyCode == SDLKeycode.SDLK_RETURN
+                || keyCode == SDLKeycode.SDLK_KP_ENTER
+                || keyCode == SDLKeycode.SDLK_ESCAPE;
     }
 
     /**

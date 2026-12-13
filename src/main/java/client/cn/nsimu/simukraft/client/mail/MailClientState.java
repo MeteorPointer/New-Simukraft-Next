@@ -23,11 +23,14 @@ public final class MailClientState {
     private static volatile List<MailMessageData> messages = List.of();
     private static volatile Map<String, MailContactData> contacts = Map.of();
     private static volatile int version;
-    /** 去找本次连接是否已经收到过一份快照，用于区分登录同步和新邮件的 */
+    /**
+     * 去找本次连接是否已经收到过一份快照，用于区分登录同步和新邮件的
+     */
     private static volatile boolean hasSnapshot;
 
     private MailClientState() {
     }
+
     public static void apply(MailStatePacket packet) {
         int previousUnread = unreadCount;
         boolean firstSnapshot = !hasSnapshot;
@@ -50,6 +53,7 @@ public final class MailClientState {
         if (unreadCount == 0) shakeStartedAt = -1L;
         if (tutorialPending && !messages.isEmpty() && !tutorialShownThisSession) tutorialRequested = true;
     }
+
     private static void playReceiveSound() {
         Minecraft.getInstance().getSoundManager().play(
                 SimpleSoundInstance.forUI(ModSoundEvents.MAIL_RECEIVE.get(), 1.0F, 0.7F));

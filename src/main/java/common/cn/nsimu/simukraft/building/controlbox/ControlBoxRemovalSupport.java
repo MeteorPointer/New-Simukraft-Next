@@ -34,7 +34,9 @@ import java.util.List;
  * 两栋楼重叠时，同一个坐标可能同时落在两个包围盒里，这时以登记过的主箱坐标为准。
  */
 public final class ControlBoxRemovalSupport {
-    /** 提示玩家的范围：拆箱的人一定在附近，远处的玩家不需要被这条消息打扰。 */
+    /**
+     * 提示玩家的范围：拆箱的人一定在附近，远处的玩家不需要被这条消息打扰。
+     */
     private static final double NOTIFY_RADIUS = 32.0D;
 
     private ControlBoxRemovalSupport() {

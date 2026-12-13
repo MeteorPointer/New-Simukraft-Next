@@ -1,8 +1,6 @@
 package client.cn.nsimu.simukraft.client.compat.ime;
 
 import common.cn.nsimu.simukraft.SimuKraft;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.fml.ModList;
 
 /**
@@ -18,7 +16,9 @@ public final class ImeFixSupport {
      * {@code imeconflictfix} 是 ImeConflictFix，按同名推断。新增按实际 modid 追加。
      */
     private static final String[] EXTERNAL_MOD_IDS = {"imblocker", "imeconflictfix"};
-    /** IMBlocker 的稳定入口类，modid 对不上时用它兜底。 */
+    /**
+     * IMBlocker 的稳定入口类，modid 对不上时用它兜底。
+     */
     private static final String IMBLOCKER_ANCHOR_CLASS = "io.github.reserveword.imblocker.common.IMManager";
 
     private static boolean resolved;

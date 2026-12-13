@@ -5,11 +5,7 @@ import common.cn.nsimu.simukraft.building.*;
 import common.cn.nsimu.simukraft.city.poi.CityPoiType;
 import net.minecraft.core.BlockPos;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Types;
+import java.sql.*;
 import java.util.*;
 
 /**

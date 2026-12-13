@@ -7,8 +7,6 @@ import common.cn.nsimu.simukraft.SimuKraft;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.EditBox;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.lwjgl.sdl.SDLProperties;
 import org.lwjgl.sdl.SDLVideo;
 
@@ -20,7 +18,9 @@ import org.lwjgl.sdl.SDLVideo;
  * 候选框才会贴着输入位置出现。只在 Windows 生效，其他平台直接跳过。
  */
 public final class ImeCandidateAnchor {
-    /** 位置没变时多久重设一次组合窗口，够覆盖"输入法每次开始组字重问一次位置"的频率。 */
+    /**
+     * 位置没变时多久重设一次组合窗口，够覆盖"输入法每次开始组字重问一次位置"的频率。
+     */
     private static final long REFRESH_INTERVAL_MILLIS = 150L;
 
     private static Boolean usable;

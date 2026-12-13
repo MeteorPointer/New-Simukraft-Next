@@ -16,7 +16,9 @@ import java.util.List;
 interface Imm32 extends Library {
     Imm32 INSTANCE = Native.load("imm32", Imm32.class);
 
-    /** CFS_POINT: 组合窗口左上角落在 ptCurrentPos，候选框跟着它走。 */
+    /**
+     * CFS_POINT: 组合窗口左上角落在 ptCurrentPos，候选框跟着它走。
+     */
     int CFS_POINT = 0x0002;
 
     Pointer ImmGetContext(Pointer hwnd);
@@ -25,10 +27,14 @@ interface Imm32 extends Library {
 
     boolean ImmSetCompositionWindow(Pointer himc, COMPOSITIONFORM compositionForm);
 
-    /** ImmGetOpenStatus: 查询当前窗口的输入法是开着还是关着。 */
+    /**
+     * ImmGetOpenStatus: 查询当前窗口的输入法是开着还是关着。
+     */
     boolean ImmGetOpenStatus(Pointer himc);
 
-    /** ImmSetOpenStatus: 开或关当前窗口的输入法，作用域是这个窗口，不影响其他程序。 */
+    /**
+     * ImmSetOpenStatus: 开或关当前窗口的输入法，作用域是这个窗口，不影响其他程序。
+     */
     boolean ImmSetOpenStatus(Pointer himc, boolean open);
 
     /**

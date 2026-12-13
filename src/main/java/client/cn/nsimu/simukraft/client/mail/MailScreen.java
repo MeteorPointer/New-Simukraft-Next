@@ -287,7 +287,9 @@ public final class MailScreen extends Screen implements ImeTextInputHost {
         return (float) Math.min(1.0D, INFO_TEXT_REFERENCE_SCALE / Math.max(1.0D, guiScale));
     }
 
-    /** drawInfoText: 以左上角为锚点按倍率画一行文字；倍率为 1 时走原版路径，低缩放下的排版完全不变。 */
+    /**
+     * drawInfoText: 以左上角为锚点按倍率画一行文字；倍率为 1 时走原版路径，低缩放下的排版完全不变。
+     */
     private void drawInfoText(GuiGraphicsExtractor graphics, Component text, int x, int y, int color, float scale) {
         if (scale >= 1.0F) {
             graphics.text(font, text, x, y, color, false);
@@ -300,7 +302,9 @@ public final class MailScreen extends Screen implements ImeTextInputHost {
         graphics.pose().popMatrix();
     }
 
-    /** drawInfoText: 已折行的文字版本，缩放路径与上面一致。 */
+    /**
+     * drawInfoText: 已折行的文字版本，缩放路径与上面一致。
+     */
     private void drawInfoText(GuiGraphicsExtractor graphics, FormattedCharSequence text, int x, int y, int color, float scale) {
         if (scale >= 1.0F) {
             graphics.text(font, text, x, y, color, false);

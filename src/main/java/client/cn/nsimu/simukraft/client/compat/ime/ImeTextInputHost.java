@@ -1,8 +1,5 @@
 package client.cn.nsimu.simukraft.client.compat.ime;
 
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-
 /**
  * ImeTextInputHost: 自绘输入框的界面实现它，声明"当前有输入框在收文字"。
  *

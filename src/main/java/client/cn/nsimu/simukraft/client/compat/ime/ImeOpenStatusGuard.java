@@ -5,7 +5,6 @@ import common.cn.nsimu.simukraft.SimuKraft;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -23,7 +22,9 @@ import org.lwjgl.sdl.SDLVideo;
  */
 @EventBusSubscriber(modid = SimuKraft.MOD_ID, value = Dist.CLIENT)
 public final class ImeOpenStatusGuard {
-    /** 不在输入框时多久重压一次。切屏回来系统会把输入法重置成默认（开），靠翻转判断看不出来。 */
+    /**
+     * 不在输入框时多久重压一次。切屏回来系统会把输入法重置成默认（开），靠翻转判断看不出来。
+     */
     private static final int RECHECK_TICKS = 20;
 
     private static boolean failed;

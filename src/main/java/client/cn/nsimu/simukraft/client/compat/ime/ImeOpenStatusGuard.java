@@ -9,7 +9,8 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import org.lwjgl.glfw.GLFWNativeWin32;
+import org.lwjgl.sdl.SDLProperties;
+import org.lwjgl.sdl.SDLVideo;
 
 /**
  * ImeOpenStatusGuard: 有输入框时开输入法，回到游戏时关掉。
@@ -20,7 +21,6 @@ import org.lwjgl.glfw.GLFWNativeWin32;
  * <p>只在真正发生"进输入框 / 出输入框"时记录玩家偏好，其余情况只往"关"的方向补压，
  * 不覆盖玩家自己按 Shift 切的语言。
  */
-@OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = SimuKraft.MOD_ID, value = Dist.CLIENT)
 public final class ImeOpenStatusGuard {
     /** 不在输入框时多久重压一次。切屏回来系统会把输入法重置成默认（开），靠翻转判断看不出来。 */
@@ -52,7 +52,7 @@ public final class ImeOpenStatusGuard {
         boolean refocus = windowActive && !lastWindowActive;
         lastWindowActive = windowActive;
 
-        Screen screen = minecraft.screen;
+        Screen screen = minecraft.gui.screen();
         boolean wantOpen = screen != null && ImeInputGuard.hasTextInput(screen);
         if (wantOpen != lastWantOpen) {
             boolean entering = wantOpen;
@@ -139,7 +139,9 @@ public final class ImeOpenStatusGuard {
         if (minecraft == null || minecraft.getWindow() == null) {
             return null;
         }
-        long hwnd = GLFWNativeWin32.glfwGetWin32Window(minecraft.getWindow().getWindow());
+        long windowHandle = minecraft.getWindow().handle();
+        int props = SDLVideo.SDL_GetWindowProperties(windowHandle);
+        long hwnd = SDLProperties.SDL_GetPointerProperty(props, SDLVideo.SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0L);
         return hwnd == 0L ? null : new Pointer(hwnd);
     }
 }

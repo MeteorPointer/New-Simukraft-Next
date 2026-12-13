@@ -249,6 +249,7 @@ dependencies {
     implementation "maven.modrinth:NcUtCpym:vvz6ueWO" // xaero's world map
     implementation "maven.modrinth:l6YH9Als:u4Ha0T7H" // spark
     implementation "maven.modrinth:u6dRKJwZ:Hod891eG" // jei
+    implementation "maven.modrinth:7tEfOcA7:NNWyl1uV" // jei dependence - mezz config
     jij "com.zaxxer:HikariCP:7.1.0"
     jij "org.xerial:sqlite-jdbc:3.55.0.0"
     jij "net.java.dev.jna:jna:5.17.0"

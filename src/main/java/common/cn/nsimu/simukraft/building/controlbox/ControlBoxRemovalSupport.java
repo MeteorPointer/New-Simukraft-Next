@@ -244,8 +244,8 @@ public final class ControlBoxRemovalSupport {
         int maxX = Math.max(min.getX(), max.getX());
         int maxY = Math.max(min.getY(), max.getY());
         int maxZ = Math.max(min.getZ(), max.getZ());
-        int floorY = level.getMinBuildHeight();
-        int ceilingY = level.getMaxBuildHeight() - 1;
+        int floorY = level.dimensionType().minY();
+        int ceilingY = level.dimensionType().height() - 1;
         if (minY < floorY) {
             minY = floorY;
         }

@@ -5,12 +5,13 @@ import common.cn.nsimu.simukraft.SimuKraft;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ScreenEvent;
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLKeycode;
 
 import java.lang.ref.WeakReference;
 
@@ -21,7 +22,6 @@ import java.lang.ref.WeakReference;
  * 送进游戏：邮件被直接发出去、界面被直接关掉。字符提交排在按键之后，所以这里把按键压到本拍
  * 任务队列末尾，等字符先跑完，再决定这一下算不算游戏操作。
  */
-@OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = SimuKraft.MOD_ID, value = Dist.CLIENT)
 public final class ImeInputGuard {
     /** 中日韩统一表意文字起始码位，用来判断这一拍是不是输入法提交了中文。 */
@@ -56,8 +56,8 @@ public final class ImeInputGuard {
         if (!ImeFixSupport.isActive() || replaying) {
             return;
         }
-        int keyCode = event.getKeyCode();
-        if (!isCommitKey(keyCode)) {
+        int keycode = event.getKeycode();
+        if (!isCommitKey(keycode)) {
             return;
         }
         Screen screen = event.getScreen();
@@ -65,22 +65,24 @@ public final class ImeInputGuard {
             return;
         }
         event.setCanceled(true);
-        int scanCode = event.getScanCode();
+        int scanCode = event.getKey();
         int modifiers = event.getModifiers();
         int baseline = commitSeq;
+        KeyEvent keyEvent = event.getKeyEvent();
         Minecraft minecraft = Minecraft.getInstance();
-        // 必须用 tell 而不是 execute：execute 在主线程会判断 scheduleExecutables() 为 false 直接当场执行，
-        // 等于没压。tell 无条件入队，任务留到下一拍 runAllTasks 才跑，那时同一批的字符已经处理完了。
-        minecraft.tell(() -> {
+        // 必须用 schedule 而不是 execute：execute 在主线程会判断 scheduleExecutables() 为 false 直接当场执行，
+        // 等于没压。schedule 无条件入队，任务留到下一拍 runAllTasks 才跑，那时同一批的字符已经处理完了。
+        minecraft.schedule(() -> {
             if (commitSeq != baseline) {
                 return;
             }
-            if (minecraft.screen != screen) {
+            Screen current = minecraft.gui.screen();
+            if (current != screen) {
                 return;
             }
             replaying = true;
             try {
-                screen.keyPressed(keyCode, scanCode, modifiers);
+                screen.keyPressed(keyEvent);
             } finally {
                 replaying = false;
             }

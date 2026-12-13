@@ -97,7 +97,7 @@ public final class SimuKraftCommand {
                 .executes(context -> storageStats(context.getSource())));
         // 控制箱与建筑登记的绑定丢了（老存档没有主箱坐标、或拆箱逻辑出过岔子）时的手动修复入口。
         root.then(Commands.literal("building")
-                .requires(source -> source.hasPermission(2))
+                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("relink")
                         .executes(context -> relinkBuilding(context.getSource()))));
         root.then(Commands.literal("finance")

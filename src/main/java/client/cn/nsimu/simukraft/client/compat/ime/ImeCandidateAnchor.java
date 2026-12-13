@@ -9,7 +9,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.EditBox;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import org.lwjgl.glfw.GLFWNativeWin32;
+import org.lwjgl.sdl.SDLProperties;
+import org.lwjgl.sdl.SDLVideo;
 
 /**
  * ImeCandidateAnchor: 把输入法候选框挪到光标下方。
@@ -18,7 +19,6 @@ import org.lwjgl.glfw.GLFWNativeWin32;
  * 这里拿到 GLFW 的 HWND 后调 imm32 的 ImmSetCompositionWindow，告诉系统光标在哪，
  * 候选框才会贴着输入位置出现。只在 Windows 生效，其他平台直接跳过。
  */
-@OnlyIn(Dist.CLIENT)
 public final class ImeCandidateAnchor {
     /** 位置没变时多久重设一次组合窗口，够覆盖"输入法每次开始组字重问一次位置"的频率。 */
     private static final long REFRESH_INTERVAL_MILLIS = 150L;
@@ -92,7 +92,7 @@ public final class ImeCandidateAnchor {
         int y = (int) Math.round(guiY * guiScale);
         long now = System.currentTimeMillis();
         try {
-            long hwnd = GLFWNativeWin32.glfwGetWin32Window(minecraft.getWindow().getWindow());
+            long hwnd = getHwnd(minecraft);
             if (hwnd == 0L) {
                 return;
             }
@@ -114,6 +114,12 @@ public final class ImeCandidateAnchor {
             failed = true;
             SimuKraft.LOGGER.warn("Simukraft: 输入法候选框跟随已停用。", throwable);
         }
+    }
+
+    private static long getHwnd(Minecraft minecraft) {
+        long windowHandle = minecraft.getWindow().handle();
+        int props = SDLVideo.SDL_GetWindowProperties(windowHandle);
+        return SDLProperties.SDL_GetPointerProperty(props, SDLVideo.SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0L);
     }
 
     /**

@@ -11,7 +11,6 @@ import net.neoforged.fml.ModList;
  * <p>只要检测到已经接管输入法的模组，本模组的修复就整体让位。两套实现同时跑会互相抢焦点、
  * 反复改候选框位置，表现比不修还差，所以这里只做"有它就没有我"。
  */
-@OnlyIn(Dist.CLIENT)
 public final class ImeFixSupport {
     /**
      * 已知会接管输入法焦点的模组 id，装任意一个就让位。

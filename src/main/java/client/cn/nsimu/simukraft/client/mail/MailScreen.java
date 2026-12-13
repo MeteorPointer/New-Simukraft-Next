@@ -288,29 +288,29 @@ public final class MailScreen extends Screen implements ImeTextInputHost {
     }
 
     /** drawInfoText: 以左上角为锚点按倍率画一行文字；倍率为 1 时走原版路径，低缩放下的排版完全不变。 */
-    private void drawInfoText(GuiGraphics graphics, Component text, int x, int y, int color, float scale) {
+    private void drawInfoText(GuiGraphicsExtractor graphics, Component text, int x, int y, int color, float scale) {
         if (scale >= 1.0F) {
-            graphics.drawString(font, text, x, y, color, false);
+            graphics.text(font, text, x, y, color, false);
             return;
         }
-        graphics.pose().pushPose();
-        graphics.pose().translate(x, y, 0.0F);
-        graphics.pose().scale(scale, scale, 1.0F);
-        graphics.drawString(font, text, 0, 0, color, false);
-        graphics.pose().popPose();
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y);
+        graphics.pose().scale(scale, scale);
+        graphics.text(font, text, 0, 0, color, false);
+        graphics.pose().popMatrix();
     }
 
     /** drawInfoText: 已折行的文字版本，缩放路径与上面一致。 */
-    private void drawInfoText(GuiGraphics graphics, FormattedCharSequence text, int x, int y, int color, float scale) {
+    private void drawInfoText(GuiGraphicsExtractor graphics, FormattedCharSequence text, int x, int y, int color, float scale) {
         if (scale >= 1.0F) {
-            graphics.drawString(font, text, x, y, color, false);
+            graphics.text(font, text, x, y, color, false);
             return;
         }
-        graphics.pose().pushPose();
-        graphics.pose().translate(x, y, 0.0F);
-        graphics.pose().scale(scale, scale, 1.0F);
-        graphics.drawString(font, text, 0, 0, color, false);
-        graphics.pose().popPose();
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y);
+        graphics.pose().scale(scale, scale);
+        graphics.text(font, text, 0, 0, color, false);
+        graphics.pose().popMatrix();
     }
 
     private void drawInput(GuiGraphicsExtractor graphics) {

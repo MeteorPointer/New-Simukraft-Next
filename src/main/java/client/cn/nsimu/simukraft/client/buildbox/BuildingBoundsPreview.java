@@ -1,5 +1,6 @@
 package client.cn.nsimu.simukraft.client.buildbox;
 
+import client.cn.nsimu.simukraft.client.compat.IrisCompat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import common.cn.nsimu.simukraft.building.BuildingBlockData;
@@ -321,6 +322,9 @@ final class BuildingBoundsPreview {
 
     private static void renderMarks(SubmitCustomGeometryEvent event, PoseStack poseStack, Vec3 cameraPos, List<Mark> marks, Set<Long> covered, net.minecraft.world.level.Level level) {
         if (marks.isEmpty() || !hasOpenFace(marks, covered, level)) {
+            return;
+        }
+        if (IrisCompat.isShaderPackInUse()) {
             return;
         }
         event.getSubmitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, buffer) -> {

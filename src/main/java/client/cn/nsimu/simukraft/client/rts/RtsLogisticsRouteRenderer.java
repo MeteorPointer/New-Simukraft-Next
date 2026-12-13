@@ -1,5 +1,6 @@
 package client.cn.nsimu.simukraft.client.rts;
 
+import client.cn.nsimu.simukraft.client.compat.IrisCompat;
 import client.cn.nsimu.simukraft.client.freecamera.FreeCameraManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -37,6 +38,9 @@ public final class RtsLogisticsRouteRenderer {
      */
     public static void onRender(SubmitCustomGeometryEvent event) {
         if (!FreeCameraManager.isRtsActive()) {
+            return;
+        }
+        if (IrisCompat.isShaderPackInUse()) {
             return;
         }
         List<RtsLogisticsRoutesSyncPacket.Line> lines = RtsLogisticsRouteManager.lines();

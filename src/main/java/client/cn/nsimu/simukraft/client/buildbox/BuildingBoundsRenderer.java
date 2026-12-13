@@ -1,6 +1,7 @@
 package client.cn.nsimu.simukraft.client.buildbox;
 
 import client.cn.nsimu.simukraft.client.city.ClientCityChunkCache;
+import client.cn.nsimu.simukraft.client.compat.IrisCompat;
 import client.cn.nsimu.simukraft.client.rts.RtsConstructionPreviewManager;
 import client.cn.nsimu.simukraft.client.rts.RtsMovePreviewManager;
 import client.cn.nsimu.simukraft.client.rts.RtsSelectionManager;
@@ -365,27 +366,29 @@ public final class BuildingBoundsRenderer {
         float alpha = ((COLOR_CITY_BORDER >> 24) & 0xFF) / 255.0f;
         final double minY = level.getMinY() - cameraPos.y;
         final double maxY = level.getMaxY() - cameraPos.y;
-        activeCollector.submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, buffer) -> {
-            for (long chunkLong : cityChunks) {
-                net.minecraft.world.level.ChunkPos chunkPos = net.minecraft.world.level.ChunkPos.unpack(chunkLong);
-                double minX = chunkPos.getMinBlockX() - cameraPos.x;
-                double maxX = chunkPos.getMaxBlockX() + 1 - cameraPos.x;
-                double minZ = chunkPos.getMinBlockZ() - cameraPos.z;
-                double maxZ = chunkPos.getMaxBlockZ() + 1 - cameraPos.z;
-                if (isBoundaryFace(cityChunks, chunkPos.x(), chunkPos.z() - 1)) {
-                    drawQuad(buffer, pose, minX, minY, minZ, maxX, minY, minZ, maxX, maxY, minZ, minX, maxY, minZ, red, green, blue, alpha);
+        if (!IrisCompat.isShaderPackInUse()) {
+            activeCollector.submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, buffer) -> {
+                for (long chunkLong : cityChunks) {
+                    net.minecraft.world.level.ChunkPos chunkPos = net.minecraft.world.level.ChunkPos.unpack(chunkLong);
+                    double minX = chunkPos.getMinBlockX() - cameraPos.x;
+                    double maxX = chunkPos.getMaxBlockX() + 1 - cameraPos.x;
+                    double minZ = chunkPos.getMinBlockZ() - cameraPos.z;
+                    double maxZ = chunkPos.getMaxBlockZ() + 1 - cameraPos.z;
+                    if (isBoundaryFace(cityChunks, chunkPos.x(), chunkPos.z() - 1)) {
+                        drawQuad(buffer, pose, minX, minY, minZ, maxX, minY, minZ, maxX, maxY, minZ, minX, maxY, minZ, red, green, blue, alpha);
+                    }
+                    if (isBoundaryFace(cityChunks, chunkPos.x(), chunkPos.z() + 1)) {
+                        drawQuad(buffer, pose, maxX, minY, maxZ, minX, minY, maxZ, minX, maxY, maxZ, maxX, maxY, maxZ, red, green, blue, alpha);
+                    }
+                    if (isBoundaryFace(cityChunks, chunkPos.x() - 1, chunkPos.z())) {
+                        drawQuad(buffer, pose, minX, minY, maxZ, minX, minY, minZ, minX, maxY, minZ, minX, maxY, maxZ, red, green, blue, alpha);
+                    }
+                    if (isBoundaryFace(cityChunks, chunkPos.x() + 1, chunkPos.z())) {
+                        drawQuad(buffer, pose, maxX, minY, minZ, maxX, minY, maxZ, maxX, maxY, maxZ, maxX, maxY, minZ, red, green, blue, alpha);
+                    }
                 }
-                if (isBoundaryFace(cityChunks, chunkPos.x(), chunkPos.z() + 1)) {
-                    drawQuad(buffer, pose, maxX, minY, maxZ, minX, minY, maxZ, minX, maxY, maxZ, maxX, maxY, maxZ, red, green, blue, alpha);
-                }
-                if (isBoundaryFace(cityChunks, chunkPos.x() - 1, chunkPos.z())) {
-                    drawQuad(buffer, pose, minX, minY, maxZ, minX, minY, minZ, minX, maxY, minZ, minX, maxY, maxZ, red, green, blue, alpha);
-                }
-                if (isBoundaryFace(cityChunks, chunkPos.x() + 1, chunkPos.z())) {
-                    drawQuad(buffer, pose, maxX, minY, minZ, maxX, minY, maxZ, maxX, maxY, maxZ, maxX, maxY, minZ, red, green, blue, alpha);
-                }
-            }
-        });
+            });
+        }
     }
 
     private static boolean isBoundaryFace(Set<Long> cityChunks, int neighborChunkX, int neighborChunkZ) {
@@ -476,11 +479,13 @@ public final class BuildingBoundsRenderer {
         if (activeCollector == null) {
             return;
         }
-        activeCollector.submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, buffer) -> {
-            for (PreviewIntrusion intrusion : cachedIntrusions) {
-                addBoxFacesToBuffer(buffer, pose, cameraPos, new AABB(intrusion.pos()), intrusion.color());
-            }
-        });
+        if (!IrisCompat.isShaderPackInUse()) {
+            activeCollector.submitCustomGeometry(poseStack, RenderTypes.debugQuads(), (pose, buffer) -> {
+                for (PreviewIntrusion intrusion : cachedIntrusions) {
+                    addBoxFacesToBuffer(buffer, pose, cameraPos, new AABB(intrusion.pos()), intrusion.color());
+                }
+            });
+        }
         for (PreviewIntrusion intrusion : cachedIntrusions) {
             int edgeColor = intrusion.color() == COLOR_INTRUSION_AIR ? COLOR_INTRUSION_AIR_EDGE : COLOR_INTRUSION_BLOCK_EDGE;
             renderWireBox(poseStack, cameraPos, new AABB(intrusion.pos()), edgeColor, false);
@@ -606,8 +611,15 @@ public final class BuildingBoundsRenderer {
     /**
      * wireRenderType: 半透明线框在华丽画质下会进 OIT。
      * lines() 没有 OIT 管线，华丽画质下一提交就会崩。
+     * 光影开启时降级为不透明线，避免专用半透明管线与光影着色器冲突。
      */
     private static RenderType wireRenderType(boolean throughWalls) {
+        if (IrisCompat.isShaderPackInUse()) {
+            if (throughWalls) {
+                return RenderTypes.lines();
+            }
+            return RenderTypes.lines();
+        }
         if (throughWalls) {
             return RenderTypes.linesTranslucentNoDepthWrite();
         }

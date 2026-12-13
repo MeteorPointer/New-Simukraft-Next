@@ -243,14 +243,14 @@ dependencies {
 
     implementation "dev.vfyjxf:taffy:1.1.5"
     compileOnly "org.appliedenergistics.yoga:yoga:1.0.0"
-    implementation "maven.modrinth:B1CBVXHX:Yj7iArC5" // ldlib2
-    implementation "maven.modrinth:AANobbMI:CT6qQx01" // sodium
-    // implementation "maven.modrinth:YL57xq9U:Ag5S66CF" // iris // will we still need to support iris, they are now out of date.
-    implementation "maven.modrinth:NcUtCpym:KeQTErHb" // xaero's world map
-    implementation "maven.modrinth:l6YH9Als:HwHxykP9" // spark
-    implementation "maven.modrinth:u6dRKJwZ:hvy9mHtw" // jei
+    implementation "maven.modrinth:B1CBVXHX:vFq6HGkx" // ldlib2
+    implementation "maven.modrinth:AANobbMI:oDyChBjA" // sodium
+    implementation "maven.modrinth:YL57xq9U:FXnlSFOS" // iris
+    implementation "maven.modrinth:NcUtCpym:vvz6ueWO" // xaero's world map
+    implementation "maven.modrinth:l6YH9Als:u4Ha0T7H" // spark
+    implementation "maven.modrinth:u6dRKJwZ:Hod891eG" // jei
     jij "com.zaxxer:HikariCP:7.1.0"
-    jij "org.xerial:sqlite-jdbc:3.54.1.0"
+    jij "org.xerial:sqlite-jdbc:3.55.0.0"
 
     // Unit testing: JUnit 5 platform used by the moddev unit test bootstrap.
     testImplementation platform("org.junit:junit-bom:6.1.3")
